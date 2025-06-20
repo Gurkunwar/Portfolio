@@ -110,7 +110,7 @@ const Contact = () => {
                 <div className="ml-4">
                     <p className="text-gray-300">Resume</p>
                   <a
-                    href="#"
+                    href="https://drive.google.com/file/d/16IDYHodCgK9teFMW9gg0yzM8HqHsdJmn/view?usp=sharing"
                     className="text-blue-500 hover:text-blue-400 transition-colors duration-300 flex items-center"
                   >
                     <span>Download CV</span>
