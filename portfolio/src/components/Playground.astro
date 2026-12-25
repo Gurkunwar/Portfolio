@@ -1,0 +1,59 @@
+---
+/* The interactive background, with its controls where this component is placed. Without JavaScript, or with reduced
+   motion, neither appears and the page keeps its plain background. The controls keep their space, so nothing jumps
+   when they arrive. */
+import { getProjects } from '../lib/projects';
+
+const whiteboard = (await getProjects()).find(({ id }) => id === 'whiteboard');
+---
+
+<div id="playground">
+  <canvas class="cells" aria-hidden="true"></canvas>
+  <canvas class="shapes" aria-hidden="true"></canvas>
+
+  <div data-controls class="invisible flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+    <p>
+      <span class="[@media(hover:none)]:hidden">Draw on the empty space and let go.</span>
+      <span class="[@media(hover:hover)]:hidden">Tap an empty spot.</span>
+      {whiteboard && <Fragment>{' '}For a proper canvas, try <a class="link" href="/#whiteboard">WhiteBoard</a>.</Fragment>}
+    </p>
+    <div class="flex gap-5">
+      <button type="button" data-action="drop" class="link min-h-11">Drop a doodle</button>
+      <button type="button" data-action="clear" class="link min-h-11">Clear</button>
+      <button type="button" data-action="pause" class="link min-h-11">Pause</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Placed against the body, not this component, so they can follow the whole page. */
+  canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .cells {
+    z-index: -1;
+    image-rendering: pixelated;
+  }
+
+  .shapes {
+    z-index: 5;
+  }
+</style>
+
+<script>
+  // After `load`, so it never competes with the text or the lead image.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    addEventListener('load', () =>
+      setTimeout(async () => {
+        const { mountPlayground } = await import('../lib/playground');
+        mountPlayground(document.querySelector<HTMLElement>('#playground')!);
+      }),
+    );
+  }
+</script>

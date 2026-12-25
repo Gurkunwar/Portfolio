@@ -1,0 +1,65 @@
+---
+import { Image } from 'astro:assets';
+import { getProjects } from '../lib/projects';
+import ProjectLinks from './ProjectLinks.astro';
+
+const [lead, ...others] = await getProjects();
+---
+
+<section id="projects" class="shell py-20 lg:py-28">
+  <h2 class="section-title">Projects</h2>
+
+  <article id={lead.id} class="mt-12 grid items-end gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-12">
+    {
+      lead.data.image && (
+        <Image
+          src={lead.data.image}
+          alt={lead.data.imageAlt!}
+          widths={[480, 768, 1100, 1536]}
+          sizes="(width >= 80rem) 46rem, (width >= 64rem) 60vw, 100vw"
+          class="w-full rounded-lg border border-edge"
+        />
+      )
+    }
+    <div>
+      <h3 class="text-3xl font-medium">{lead.data.title}</h3>
+      <p class="mt-4 text-lg">{lead.data.summary}</p>
+      <p class="mt-4 text-sm text-muted-foreground">{lead.data.stack.slice(0, 6).join(', ')}</p>
+      <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href={`/projects/${lead.id}`} class="btn btn-primary">Read the case study</a>
+        <ProjectLinks project={lead} />
+      </div>
+    </div>
+  </article>
+
+  <div class="mt-16 divide-y divide-line border-t border-line">
+    {
+      others.map((project) => (
+        <article id={project.id} class="grid gap-x-12 gap-y-4 py-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
+          <div>
+            <h3 class="text-2xl font-medium">{project.data.title}</h3>
+            {project.data.year && <p class="mt-1 text-muted-foreground">{project.data.year}</p>}
+          </div>
+          <div class:list={project.data.image && 'grid gap-6 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] sm:gap-10'}>
+            <div>
+              <p class="max-w-[52ch] text-lg">{project.data.summary}</p>
+              <p class="mt-3 text-sm text-muted-foreground">{project.data.stack.join(', ')}</p>
+              <div class="mt-3">
+                <ProjectLinks project={project} />
+              </div>
+            </div>
+            {project.data.image && (
+              <Image
+                src={project.data.image}
+                alt={project.data.imageAlt!}
+                widths={[320, 640, 900]}
+                sizes="(width >= 48rem) 18rem, 100vw"
+                class="w-full rounded-lg border border-edge max-sm:order-first"
+              />
+            )}
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</section>

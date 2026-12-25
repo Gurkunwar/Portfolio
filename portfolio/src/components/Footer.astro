@@ -1,0 +1,18 @@
+---
+import { site } from '../data/site';
+import Logo from './Logo.astro';
+
+const commit = process.env.VERCEL_GIT_COMMIT_SHA;
+---
+
+<footer class="border-t border-line bg-page py-10">
+  <div class="shell flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+    <div>
+      <Logo text={site.name} />
+      <p class="mt-2 text-sm text-muted-foreground">&copy; {new Date().getFullYear()} {site.name}</p>
+    </div>
+    <p class="max-w-md text-sm text-muted-foreground md:text-right">
+      Built with Astro, React and Tailwind CSS. The code is{' '}<a class="link" href={commit ? `${site.repo}/tree/${commit}` : site.repo}>on GitHub</a>{commit && <>, commit <code class="font-mono">{commit.slice(0, 7)}</code></>}.
+    </p>
+  </div>
+</footer>

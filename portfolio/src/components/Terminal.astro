@@ -1,0 +1,165 @@
+---
+import { site, socials } from '../data/site';
+import { skillGroups } from '../data/skills';
+import { getProjects } from '../lib/projects';
+import type { TerminalData } from '../lib/terminal';
+
+const data: TerminalData = {
+  whoami: site.whoami,
+  email: site.email,
+  resume: site.resume,
+  github: socials[0].href,
+  skills: skillGroups.flatMap(({ skills }) => skills),
+  projects: (await getProjects()).map(({ id, data: project, body }) => ({
+    id,
+    title: project.title,
+    url: body ? `/projects/${id}` : (project.demo ?? project.repo!),
+  })),
+};
+---
+
+<section id="terminal" aria-label="Interactive terminal" data-terminal={JSON.stringify(data)} class="dark flex h-[25rem] flex-col sm:h-[23.5rem] rounded-lg border border-edge bg-page p-4 font-mono text-sm">
+  <div id="terminal-screen" class="min-h-0 flex-1 overflow-y-auto" tabindex="0" role="log" aria-label="Terminal output">
+    <p class="text-prompt">$ whoami</p>
+    <p class="mt-1 text-link">
+      <span class="sr-only">{site.whoami}</span>
+      <span aria-hidden="true"><span id="typed">{site.whoami}</span><span id="untyped" class="invisible"></span></span>
+    </p>
+    <p class="mt-3 text-prompt">$ projects</p>
+    {
+      data.projects.map(({ title, url }) => (
+        <p class="mt-1 text-link">
+          <a class="underline underline-offset-4" href={url}>
+            {title}
+          </a>
+        </p>
+      ))
+    }
+  </div>
+
+  <form id="terminal-form" hidden class="mt-3">
+    <div class="flex items-center gap-2 rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring">
+      <label for="terminal-input" class="text-prompt"><span aria-hidden="true">$</span><span class="sr-only">Command</span></label>
+      <input
+        id="terminal-input"
+        type="text"
+        placeholder="type help"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        class="h-11 min-w-0 flex-1 bg-transparent text-base text-foreground caret-ring outline-none [caret-shape:block] placeholder:text-muted-foreground"
+      />
+    </div>
+    <div class="mt-2 flex flex-wrap gap-2">
+      {
+        ['help', 'projects', 'skills', 'resume'].map((command) => (
+          <button type="button" data-command={command} class="min-h-9 rounded-md border border-edge px-3 text-body transition-colors duration-300 hover:border-border hover:text-foreground">
+            {command}
+          </button>
+        ))
+      }
+    </div>
+  </form>
+</section>
+
+<style>
+  /* Hidden until the script starts typing. If the script never runs, the text shows itself. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    #typed:not([data-typing]) {
+      animation: wait 3s step-end;
+    }
+  }
+
+  @keyframes wait {
+    from {
+      visibility: hidden;
+    }
+  }
+
+  #typed[data-typing]::after {
+    content: '';
+    display: inline-block;
+    width: 0.6em;
+    height: 1.2em;
+    margin-right: -0.6em;
+    vertical-align: text-bottom;
+    background: var(--link);
+  }
+</style>
+
+<script>
+  import { run, type Line, type TerminalData } from '../lib/terminal';
+
+  const root = document.querySelector<HTMLElement>('#terminal')!;
+  const data: TerminalData = JSON.parse(root.dataset.terminal!);
+  const screen = root.querySelector<HTMLElement>('#terminal-screen')!;
+  const form = root.querySelector<HTMLFormElement>('#terminal-form')!;
+  const input = root.querySelector<HTMLInputElement>('#terminal-input')!;
+  const history: string[] = [];
+  let position = 0;
+
+  function print(line: Line, color: string) {
+    const row = document.createElement('p');
+    row.className = `whitespace-pre-wrap break-words ${color}`;
+    if (typeof line === 'string') {
+      row.textContent = line;
+    } else {
+      const link = document.createElement('a');
+      link.className = 'underline underline-offset-4';
+      link.href = line.href;
+      link.textContent = line.text;
+      row.append(link);
+    }
+    screen.append(row);
+  }
+
+  function execute(command: string) {
+    const { lines, goTo, clear } = run(command, data);
+    if (clear) screen.replaceChildren();
+    else print(`$ ${command}`, 'mt-3 text-prompt');
+    lines.forEach((line) => print(line, 'mt-1 text-link'));
+    screen.scrollTop = screen.scrollHeight;
+    if (goTo) location.assign(goTo);
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const command = input.value.trim();
+    if (command) history.push(command);
+    position = history.length;
+    input.value = '';
+    execute(command);
+  });
+
+  form.addEventListener('click', (event) => {
+    const command = (event.target as HTMLElement).dataset.command;
+    if (command) execute(command);
+  });
+
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    position = Math.min(history.length, Math.max(0, position + (event.key === 'ArrowUp' ? -1 : 1)));
+    input.value = history[position] ?? '';
+  });
+
+  form.hidden = false;
+
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const typed = root.querySelector<HTMLElement>('#typed')!;
+    const untyped = root.querySelector<HTMLElement>('#untyped')!;
+    typed.dataset.typing = '';
+    let count = 0;
+    const timer = setInterval(() => {
+      count += 1;
+      typed.textContent = data.whoami.slice(0, count);
+      untyped.textContent = data.whoami.slice(count);
+      if (count >= data.whoami.length) {
+        clearInterval(timer);
+        delete typed.dataset.typing;
+        typed.style.animation = 'none';
+      }
+    }, 20);
+  }
+</script>

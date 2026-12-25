@@ -1,0 +1,127 @@
+---
+/* Light and dark, with the choice kept in localStorage. Dark is the default. The drawing and the circular reveal are
+   from Hairline UI's theme-toggle (MIT, https://hairlineui.com), rebuilt here so the header does not have to load React. */
+const rays = [0, 45, 90, 135, 180, 225, 270, 315];
+---
+
+<button
+  type="button"
+  id="theme-toggle"
+  aria-label="Switch to light mode"
+  class="flex size-11 cursor-pointer items-center justify-center rounded-lg text-body transition-colors duration-300 hover:text-foreground [@media(scripting:none)]:hidden"
+>
+  <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5">
+    <mask id="moon-shadow">
+      <rect width="24" height="24" fill="white"></rect>
+      <circle class="shadow-disc" cx="12" cy="12" r="8" fill="black"></circle>
+    </mask>
+    <circle class="disc" cx="12" cy="12" r="8" fill="currentColor" mask="url(#moon-shadow)"></circle>
+    <g class="rays" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      {rays.map((angle) => <line x1="12" y1="2.5" x2="12" y2="4.5" transform={`rotate(${angle} 12 12)`} />)}
+    </g>
+  </svg>
+</button>
+
+<style>
+  .disc,
+  .rays {
+    transform-origin: 12px 12px;
+  }
+
+  .disc {
+    transform: scale(0.55);
+  }
+
+  .shadow-disc {
+    transform: translate(14px, -14px);
+  }
+
+  :global(.dark) .disc {
+    transform: scale(1.05);
+  }
+
+  :global(.dark) .shadow-disc {
+    transform: translate(5px, -5px);
+  }
+
+  :global(.dark) .rays {
+    transform: rotate(-90deg) scale(0.4);
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .disc,
+    .shadow-disc,
+    .rays {
+      transition:
+        transform 500ms cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 300ms;
+    }
+  }
+
+  /* While the mode changes, only the icon may animate. Otherwise every link and button fades at its own speed. */
+  :global([data-switching] :not(#theme-toggle *)) {
+    transition: none !important;
+  }
+
+  :global([data-switching]::view-transition-old(root)),
+  :global([data-switching]::view-transition-new(root)) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const button = document.querySelector<HTMLButtonElement>('#theme-toggle')!;
+  const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
+
+  function show(dark: boolean) {
+    root.classList.toggle('dark', dark);
+    button.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} mode`);
+    themeColor.content = getComputedStyle(root).backgroundColor;
+  }
+  show(root.classList.contains('dark'));
+
+  button.addEventListener('click', async () => {
+    const dark = !root.classList.contains('dark');
+    try {
+      localStorage.setItem('theme', dark ? 'dark' : 'light');
+    } catch {
+      // Storage is blocked: the choice lasts until the next page.
+    }
+
+    root.dataset.switching = '';
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      show(dark);
+      requestAnimationFrame(() => delete root.dataset.switching);
+      return;
+    }
+    // The new mode spreads out from the button.
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const [x, y] = [left + width / 2, top + height / 2];
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const transition = document.startViewTransition(() => show(dark));
+    transition.ready.then(
+      () =>
+        root.animate(
+          { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 500, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', pseudoElement: '::view-transition-new(root)' },
+        ),
+      () => {}, // Skipped, for example by a second click. The mode has changed all the same.
+    );
+    await transition.finished;
+    delete root.dataset.switching;
+  });
+
+  // Another tab changed it, or the back button brought back a page from before the change.
+  const catchUp = () => {
+    try {
+      show(localStorage.getItem('theme') !== 'light');
+    } catch {
+      // Storage is blocked, so there is nothing to catch up with.
+    }
+  };
+  addEventListener('storage', catchUp);
+  addEventListener('pageshow', ({ persisted }) => persisted && catchUp());
+</script>

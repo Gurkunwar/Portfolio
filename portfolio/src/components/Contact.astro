@@ -1,0 +1,27 @@
+---
+import { site } from '../data/site';
+import ContactForm from './ContactForm';
+import Socials from './Socials.astro';
+import { CopyButton } from './ui/copy-button';
+---
+
+<section id="contact" class="shell py-20 lg:py-28">
+  <div class="grid gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
+    <div>
+      <h2 class="section-title">Get in touch</h2>
+      <p class="mt-8 text-lg">I am in {site.location}. Email me, or use the form.</p>
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <a class="link text-xl" href={`mailto:${site.email}`}>{site.email}</a>
+        <CopyButton client:visible text={site.email} label="Copy" showLabel aria-label="Copy email address" className="min-h-8" />
+      </div>
+      <p class="mt-10"><a class="link inline-flex min-h-11 items-center" href={site.resume}>View my CV</a></p>
+      <Socials />
+    </div>
+
+    <div>
+      <h3 class="mb-6 text-xl font-medium">Send me a message</h3>
+      <noscript><p class="mb-6">The form needs JavaScript. You can email me instead.</p></noscript>
+      <ContactForm client:visible email={site.email} />
+    </div>
+  </div>
+</section>

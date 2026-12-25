@@ -1,0 +1,101 @@
+---
+import { nav, site } from '../data/site';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import ThemeToggle from './ThemeToggle.astro';
+---
+
+<header class="sticky top-0 z-50 border-b border-line/60 bg-page/80 backdrop-blur-md">
+  <div class="shell flex h-16 items-center justify-between gap-4">
+    <a href="/"><Logo text="GS" /><span class="sr-only"> home</span></a>
+
+    <div class="flex items-center gap-2 md:gap-4">
+      <nav aria-label="Main" class="hidden md:block">
+        <ul class="flex gap-1">
+          {
+            nav.map(({ label, id }) => (
+              <li>
+                <a href={`/#${id}`} class="nav-link">
+                  {label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <ThemeToggle />
+      <a href={site.resume} class="btn btn-outline px-4 text-sm">Resume</a>
+
+      <details id="mobile-menu" class="group md:hidden">
+        <summary
+          aria-label="Menu"
+          class="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg text-body hover:text-foreground [&::-webkit-details-marker]:hidden"
+        >
+          <Icon name="menu" class="size-6" />
+        </summary>
+        <nav aria-label="Mobile" class="absolute inset-x-0 top-full border-b border-line bg-page">
+          <ul class="shell py-3">
+            {
+              nav.map(({ label, id }) => (
+                <li>
+                  <a href={`/#${id}`} class="block py-3 text-body hover:text-foreground">
+                    {label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
+
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('#mobile-menu')!;
+  menu.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a')) menu.open = false;
+  });
+  menu.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !menu.open) return;
+    menu.open = false;
+    menu.querySelector('summary')!.focus();
+  });
+</script>
+
+<style>
+  .nav-link {
+    position: relative;
+    display: block;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: color 300ms;
+  }
+
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--brand);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .nav-link:hover {
+    color: var(--foreground);
+  }
+
+  .nav-link:hover::after {
+    transform: scaleX(1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-link::after {
+      transition: transform 300ms ease;
+    }
+  }
+</style>

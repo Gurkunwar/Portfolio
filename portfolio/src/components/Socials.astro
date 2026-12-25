@@ -1,0 +1,15 @@
+---
+import { socials } from '../data/site';
+---
+
+<ul class="flex flex-wrap gap-x-6">
+  {
+    socials.map(({ label, href }) => (
+      <li>
+        <a href={href} rel="me" class="link inline-flex min-h-11 items-center">
+          {label}
+        </a>
+      </li>
+    ))
+  }
+</ul>
